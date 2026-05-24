@@ -1,0 +1,75 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'S3-Glue-S3 Data Pipeline - CloudFormation Deployment Lab'
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: 'deh-cfn-lab'
+    Description: 'Project name prefix for all resources'
+
+Resources:
+
+  # Single S3 Bucket for everything (input, output, scripts)
+  DataBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub '${ProjectName}-${AWS::AccountId}'
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+
+  # IAM Role for Glue
+  GlueRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub '${ProjectName}-glue-role'
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: glue.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSGlueServiceRole
+      Policies:
+        - PolicyName: S3Access
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:ListBucket
+                Resource:
+                  - !GetAtt DataBucket.Arn
+                  - !Sub '${DataBucket.Arn}/*'
+
+  # Glue Job
+  GlueJob:
+    Type: AWS::Glue::Job
+    Properties:
+      Name: !Sub '${ProjectName}-etl-job'
+      Role: !GetAtt GlueRole.Arn
+      Command:
+        Name: glueetl
+        ScriptLocation: !Sub 's3://${DataBucket}/scripts/glue_script.py'
+        PythonVersion: '3'
+      DefaultArguments:
+        '--SOURCE_BUCKET': !Ref DataBucket
+        '--DEST_BUCKET': !Ref DataBucket
+        '--job-language': 'python'
+        '--TempDir': !Sub 's3://${DataBucket}/temp/'
+      GlueVersion: '4.0'
+      NumberOfWorkers: 2
+      WorkerType: G.1X
+      Timeout: 10
+
+Outputs:
+  DataBucketName:
+    Value: !Ref DataBucket
+    Description: 'S3 bucket for input data, output data, and scripts'
+  GlueJobName:
+    Value: !Ref GlueJob
+    Description: 'Glue ETL job name'

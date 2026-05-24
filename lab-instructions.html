@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudFormation Deployment Lab — Data Engineering Hub</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: #fff;
+            padding: 0;
+        }
+
+        .page-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px 40px;
+        }
+
+        /* Header */
+        .header {
+            background: #1f1840;
+            color: white;
+            padding: 25px 40px;
+            text-align: center;
+            border-radius: 8px 8px 0 0;
+            margin-bottom: 0;
+        }
+
+        .header h1 {
+            font-size: 1.8em;
+            margin-bottom: 5px;
+        }
+
+        .header .subtitle {
+            font-size: 1em;
+            color: #ccc;
+            margin-bottom: 8px;
+        }
+
+        .header .brand {
+            font-size: 0.95em;
+            color: #93C572;
+            font-weight: 600;
+        }
+
+        /* Warning Banner */
+        .warning-banner {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 0;
+            padding: 15px 25px;
+            margin-bottom: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .warning-banner .icon {
+            font-size: 1.5em;
+        }
+
+        .warning-banner p {
+            font-weight: 600;
+            color: #856404;
+            font-size: 0.9em;
+        }
+
+        /* Info Banner */
+        .info-banner {
+            background: #d4edda;
+            border: 2px solid #93C572;
+            border-radius: 0 0 8px 8px;
+            padding: 15px 25px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .info-banner .icon {
+            font-size: 1.3em;
+        }
+
+        .info-banner p {
+            color: #155724;
+            font-size: 0.9em;
+        }
+
+        .info-banner a {
+            color: #1f1840;
+            font-weight: 700;
+            text-decoration: underline;
+        }
+
+        /* Architecture Section */
+        .architecture-section {
+            background: #f8f9fa;
+            border: 2px solid #1f1840;
+            border-radius: 8px;
+            padding: 30px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .architecture-section h2 {
+            color: #1f1840;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+
+        .architecture-diagram {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0;
+            flex-wrap: wrap;
+            padding: 20px 0;
+        }
+
+        .arch-box {
+            padding: 20px 28px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.9em;
+            text-align: center;
+            min-width: 160px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+        }
+
+        .arch-box.s3-source {
+            background: #ff9900;
+            color: white;
+        }
+
+        .arch-box.glue {
+            background: #1f1840;
+            color: white;
+        }
+
+        .arch-box.s3-dest {
+            background: #93C572;
+            color: #1f1840;
+        }
+
+        .arch-arrow {
+            font-size: 2em;
+            color: #1f1840;
+            padding: 0 15px;
+            font-weight: bold;
+        }
+
+        .arch-details {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .arch-detail-chip {
+            background: #e9ecef;
+            border: 1px solid #ced4da;
+            border-radius: 20px;
+            padding: 6px 14px;
+            font-size: 0.8em;
+            color: #495057;
+        }
+
+        .arch-subtitle {
+            color: #666;
+            font-size: 0.85em;
+            margin-top: 15px;
+            font-style: italic;
+        }
+
+        .arch-data-note {
+            margin-top: 15px;
+            background: #fff;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 12px 18px;
+            text-align: left;
+            font-size: 0.82em;
+            color: #495057;
+        }
+
+        .arch-data-note strong {
+            color: #1f1840;
+        }
+
+        /* Section Styles */
+        .section {
+            margin-bottom: 30px;
+            page-break-inside: avoid;
+        }
+
+        .section h2 {
+            color: #1f1840;
+            font-size: 1.3em;
+            border-bottom: 3px solid #93C572;
+            padding-bottom: 8px;
+            margin-bottom: 15px;
+        }
+
+        .section h3 {
+            color: #1f1840;
+            font-size: 1.05em;
+            margin: 15px 0 8px 0;
+        }
+
+        .step {
+            background: #f8f9fa;
+            border-left: 4px solid #93C572;
+            padding: 12px 18px;
+            margin: 10px 0;
+            border-radius: 0 6px 6px 0;
+        }
+
+        .step-number {
+            display: inline-block;
+            background: #1f1840;
+            color: white;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 26px;
+            font-size: 0.8em;
+            font-weight: 700;
+            margin-right: 10px;
+        }
+
+        code {
+            background: #1f1840;
+            color: #93C572;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+        }
+
+        .code-block {
+            background: #1f1840;
+            color: #e0e0e0;
+            padding: 15px 20px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            overflow-x: auto;
+            margin: 10px 0;
+            line-height: 1.8;
+        }
+
+        .code-block .comment {
+            color: #6a9955;
+        }
+
+        .code-block .highlight {
+            color: #93C572;
+            font-weight: bold;
+        }
+
+        /* Resource Check Table */
+        .resource-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 0.9em;
+        }
+
+        .resource-table th {
+            background: #1f1840;
+            color: white;
+            padding: 10px 15px;
+            text-align: left;
+        }
+
+        .resource-table td {
+            padding: 10px 15px;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .resource-table tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        .resource-table .check {
+            color: #93C572;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        /* Comparison Table */
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 0.88em;
+        }
+
+        .comparison-table th {
+            background: #1f1840;
+            color: white;
+            padding: 12px 15px;
+            text-align: center;
+        }
+
+        .comparison-table th:first-child {
+            text-align: left;
+        }
+
+        .comparison-table td {
+            padding: 10px 15px;
+            border-bottom: 1px solid #dee2e6;
+            text-align: center;
+        }
+
+        .comparison-table td:first-child {
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .comparison-table tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        /* Time Estimate */
+        .time-estimate {
+            display: inline-block;
+            background: #93C572;
+            color: #1f1840;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 700;
+            margin-left: 10px;
+        }
+
+        /* Teardown Warning */
+        .teardown-warning {
+            background: #f8d7da;
+            border: 2px solid #f5c6cb;
+            border-radius: 6px;
+            padding: 15px 20px;
+            margin: 15px 0;
+            color: #721c24;
+            font-weight: 600;
+        }
+
+        /* Bottom Box */
+        .bottom-box {
+            background: #1f1840;
+            color: white;
+            border-radius: 8px;
+            padding: 30px;
+            margin: 30px 0 20px 0;
+        }
+
+        .bottom-box h3 {
+            color: #93C572;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .bottom-box ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .bottom-box ul li {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+
+        .bottom-box ul li:last-child {
+            border-bottom: none;
+        }
+
+        .bottom-box ul li::before {
+            content: '▸ ';
+            color: #93C572;
+            font-weight: bold;
+        }
+
+        .bottom-box a {
+            color: #93C572;
+            text-decoration: underline;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 0.85em;
+            border-top: 2px solid #93C572;
+            margin-top: 20px;
+        }
+
+        .footer strong {
+            color: #1f1840;
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                padding: 0;
+                font-size: 11pt;
+            }
+
+            .page-container {
+                padding: 10px 20px;
+                max-width: 100%;
+            }
+
+            .header {
+                border-radius: 0;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .info-banner {
+                border-radius: 0;
+            }
+
+            .section {
+                page-break-inside: avoid;
+            }
+
+            .bottom-box {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .code-block {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .resource-table th,
+            .comparison-table th {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .arch-box {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+
+        <!-- Header -->
+        <div class="header">
+            <h1>☁️ CloudFormation Deployment Lab</h1>
+            <p class="subtitle">S3 → Glue ETL → S3 | Sales Data Aggregation Pipeline</p>
+            <p class="brand">Sachin Chandrashekhar — Data Engineering Hub</p>
+        </div>
+
+        <!-- Warning Banner -->
+        <div class="warning-banner">
+            <span class="icon">⚠️</span>
+            <p>AWS account needs to be upgraded from Free Tier to a paid one for many of the labs we do here.</p>
+        </div>
+
+        <!-- Info Banner -->
+        <div class="info-banner">
+            <span class="icon">🎬</span>
+            <p>Access Video Instructions for the Lab here: <a href="https://learn.sachin.cloud/channels/cOh0YJVO6Y" target="_blank">https://learn.sachin.cloud/channels/cOh0YJVO6Y</a></p>
+        </div>
+
+        <!-- Architecture -->
+        <div class="architecture-section">
+            <h2>🏗️ Project Architecture</h2>
+            <div class="architecture-diagram">
+                <div class="arch-box s3-source">
+                    📂 S3 Bucket<br><small>(input/ — Raw CSV)</small>
+                </div>
+                <div class="arch-arrow">→</div>
+                <div class="arch-box glue">
+                    ⚙️ AWS Glue Job<br><small>(Aggregate by Region)</small>
+                </div>
+                <div class="arch-arrow">→</div>
+                <div class="arch-box s3-dest">
+                    📂 S3 Bucket<br><small>(output/ — Parquet)</small>
+                </div>
+            </div>
+            <p class="arch-subtitle">All resources deployed via a single CloudFormation template</p>
+            <div class="arch-data-note">
+                <strong>Bucket Structure:</strong> <code>input/</code> (raw CSV) | <code>scripts/</code> (Glue ETL script) | <code>output/</code> (processed Parquet)<br>
+                <strong>Input Data:</strong> sales.csv — 900 rows of global sales data (Country, ItemType, SalesChannel, Region, UnitsSold, Revenue, Cost, Profit)<br>
+                <strong>Output:</strong> Aggregated Parquet — Revenue, Cost, Profit, Orders & Profit Margin % grouped by Region
+            </div>
+        </div>
+
+        <!-- Part 1: Lab Setup -->
+        <div class="section">
+            <h2>Part 1 — Lab Setup (CloudShell) <span class="time-estimate">⏱ ~5 minutes</span></h2>
+
+            <div class="step">
+                <span class="step-number">1</span>
+                Open <strong>AWS CloudShell</strong> from the AWS Console (top-right terminal icon)
+            </div>
+
+            <div class="step">
+                <span class="step-number">2</span>
+                Upload the project zip file using the <strong>Actions → Upload file</strong> button in CloudShell
+            </div>
+
+            <div class="step">
+                <span class="step-number">3</span>
+                Unzip and navigate to the project folder:
+            </div>
+
+            <div class="code-block">
+                <span class="comment"># Unzip the project</span><br>
+                unzip Deployment.zip<br>
+                <span class="comment"># Navigate into the folder</span><br>
+                cd Deployment<br>
+                <span class="comment"># Make scripts executable</span><br>
+                chmod +x setup.sh teardown.sh
+            </div>
+
+            <div class="step">
+                <span class="step-number">4</span>
+                Run the setup script:
+            </div>
+
+            <div class="code-block">
+                <span class="highlight">./setup.sh</span>
+            </div>
+
+            <p style="margin-top: 10px; font-size: 0.9em; color: #666;">
+                ℹ️ The script deploys the CloudFormation stack (~3 min), uploads the Glue script to S3, and copies sales.csv to the source bucket.
+            </p>
+        </div>
+
+        <!-- Part 2: Verify Deployment -->
+        <div class="section">
+            <h2>Part 2 — Verify Deployment</h2>
+            <p>After setup completes, verify these resources in the AWS Console:</p>
+
+            <table class="resource-table">
+                <thead>
+                    <tr>
+                        <th>Resource</th>
+                        <th>Where to Check</th>
+                        <th>Name</th>
+                        <th>✓</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>CloudFormation Stack</td>
+                        <td>CloudFormation → Stacks</td>
+                        <td><code>deh-cfn-lab-stack</code></td>
+                        <td class="check">☐</td>
+                    </tr>
+                    <tr>
+                        <td>S3 Bucket</td>
+                        <td>S3 → Buckets</td>
+                        <td><code>deh-cfn-lab-{account-id}</code></td>
+                        <td class="check">☐</td>
+                    </tr>
+                    <tr>
+                        <td>Input Data</td>
+                        <td>S3 → bucket → input/</td>
+                        <td><code>sales.csv</code></td>
+                        <td class="check">☐</td>
+                    </tr>
+                    <tr>
+                        <td>Glue Script</td>
+                        <td>S3 → bucket → scripts/</td>
+                        <td><code>glue_script.py</code></td>
+                        <td class="check">☐</td>
+                    </tr>
+                    <tr>
+                        <td>Glue Job</td>
+                        <td>AWS Glue → ETL Jobs</td>
+                        <td><code>deh-cfn-lab-etl-job</code></td>
+                        <td class="check">☐</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Part 3: Run/Demo -->
+        <div class="section">
+            <h2>Part 3 — Run the Pipeline</h2>
+
+            <div class="step">
+                <span class="step-number">1</span>
+                Navigate to <strong>AWS Glue → ETL Jobs</strong>
+            </div>
+
+            <div class="step">
+                <span class="step-number">2</span>
+                Select the job: <code>deh-cfn-lab-etl-job</code>
+            </div>
+
+            <div class="step">
+                <span class="step-number">3</span>
+                Click <strong>"Run"</strong> button (top right)
+            </div>
+
+            <div class="step">
+                <span class="step-number">4</span>
+                Wait for the job to complete (~2-3 minutes). Status changes: <em>Running</em> → <em>Succeeded</em>
+            </div>
+        </div>
+
+        <!-- Part 3B: Check Results -->
+        <div class="section">
+            <h2>Part 3B — Check Results</h2>
+
+            <div class="step">
+                <span class="step-number">1</span>
+                <strong>Check Job Run Status:</strong> AWS Glue → ETL Jobs → <code>deh-cfn-lab-etl-job</code> → "Runs" tab → Status should show <strong style="color: green;">Succeeded</strong>
+            </div>
+
+            <div class="step">
+                <span class="step-number">2</span>
+                <strong>Check Output Data:</strong> S3 → <code>deh-cfn-lab-{account-id}</code> → <code>output/</code> folder → You should see <strong>.parquet</strong> files
+            </div>
+
+            <h3>What the Glue Job Does:</h3>
+            <ul style="margin: 10px 0 0 20px; font-size: 0.9em; line-height: 2;">
+                <li>Reads <code>sales.csv</code> (900 rows) from source bucket</li>
+                <li>Groups data by <strong>Region</strong></li>
+                <li>Aggregates: TotalOrders, TotalRevenue, TotalCost, TotalProfit, TotalUnitsSold</li>
+                <li>Calculates <strong>ProfitMarginPct</strong> = (Profit / Revenue) × 100</li>
+                <li>Writes aggregated results as <strong>Parquet</strong> to destination bucket</li>
+            </ul>
+
+            <h3>Expected Output (7 Regions):</h3>
+            <table class="resource-table" style="font-size: 0.82em;">
+                <thead>
+                    <tr>
+                        <th>Region</th>
+                        <th>Aggregated Metrics</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Sub-Saharan Africa</td><td>Orders, Revenue, Cost, Profit, Units, Margin%</td></tr>
+                    <tr><td>Europe</td><td>Orders, Revenue, Cost, Profit, Units, Margin%</td></tr>
+                    <tr><td>Middle East and North Africa</td><td>Orders, Revenue, Cost, Profit, Units, Margin%</td></tr>
+                    <tr><td>Asia</td><td>Orders, Revenue, Cost, Profit, Units, Margin%</td></tr>
+                    <tr><td>Central America and the Caribbean</td><td>Orders, Revenue, Cost, Profit, Units, Margin%</td></tr>
+                    <tr><td>North America</td><td>Orders, Revenue, Cost, Profit, Units, Margin%</td></tr>
+                    <tr><td>Australia and Oceania</td><td>Orders, Revenue, Cost, Profit, Units, Margin%</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Part 4: CI/CD Alternative -->
+        <div class="section">
+            <h2>Part 4 — CI/CD with GitHub Actions (Alternative Approach)</h2>
+            <p>Instead of manually running <code>setup.sh</code> from CloudShell, the same deployment can be automated using <strong>GitHub Actions</strong>:</p>
+
+            <div class="step">
+                <span class="step-number">1</span>
+                Push your CloudFormation template + Glue script to a GitHub repository
+            </div>
+
+            <div class="step">
+                <span class="step-number">2</span>
+                Configure AWS credentials as GitHub Secrets (<code>AWS_ACCESS_KEY_ID</code>, <code>AWS_SECRET_ACCESS_KEY</code>, <code>AWS_REGION</code>)
+            </div>
+
+            <div class="step">
+                <span class="step-number">3</span>
+                Create a <code>.github/workflows/deploy.yml</code> workflow that:
+                <ul style="margin: 8px 0 0 20px; font-size: 0.9em;">
+                    <li>Triggers on push to <code>main</code> branch</li>
+                    <li>Runs <code>aws cloudformation deploy</code></li>
+                    <li>Uploads Glue script to S3</li>
+                </ul>
+            </div>
+
+            <div class="step">
+                <span class="step-number">4</span>
+                Every code push now automatically deploys your infrastructure — no manual steps needed!
+            </div>
+
+            <div style="margin-top: 20px; background: #1f1840; color: white; padding: 16px 24px; border-radius: 6px; text-align: center; font-size: 1.05em; font-weight: 700;">
+                🚀 CI/CD with GitHub Actions will be demonstrated on the last day of the Live Bootcamp
+            </div>
+        </div>
+
+        <!-- Teardown -->
+        <div class="section">
+            <h2>🧹 Teardown</h2>
+
+            <div class="step">
+                <span class="step-number">1</span>
+                Go back to <strong>CloudShell</strong> (or open a new session)
+            </div>
+
+            <div class="step">
+                <span class="step-number">2</span>
+                Navigate to the project folder and run:
+            </div>
+
+            <div class="code-block">
+                cd Deployment<br>
+                <span class="highlight">./teardown.sh</span>
+            </div>
+
+            <div class="teardown-warning">
+                ⚠️ <strong>IMPORTANT:</strong> Always run the teardown script after completing the lab! Glue jobs and S3 storage incur charges. With 2 G.1X workers, the job costs ~$0.015/minute only when running (billed per second).
+            </div>
+        </div>
+
+        <!-- Bottom Box -->
+        <div class="bottom-box">
+            <h3>📌 Where This Fits in Your Learning Path</h3>
+            <ul>
+                <li><strong>GitHub Actions</strong> is one of the most widely used CI/CD tools in the industry</li>
+                <li><strong>CI/CD</strong> is a DevOps engineer's responsibility. As a Data Engineer, we must know the process involved with CI/CD — how we play a role in this and how we interact with DevOps engineers</li>
+                <li>Building at least one CI/CD pipeline ourselves will get us equipped with information necessary to answer deployment-related questions in interviews</li>
+                <li><strong>CloudFormation-based deployment</strong> is covered in the Silver Membership course and in this session</li>
+                <li><strong>CI/CD with GitHub Actions</strong> demonstration will be covered in the Live Bootcamp on the last day</li>
+                <li><strong>Git Essentials & Real World CI/CD Implementation Project</strong> covered in Diamond Membership</li>
+                <li>Diamond is currently closed — waitlist: <a href="https://sachin.cloud/diamond">https://sachin.cloud/diamond</a></li>
+            </ul>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>© <strong>Sachin Chandrashekhar — Data Engineering Hub</strong></p>
+        </div>
+
+    </div>
+</body>
+</html>
